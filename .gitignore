@@ -1,0 +1,7 @@
+node_modules/
+backups/
+deploy/
+data/*.db
+server.out.log
+server.err.log
+.env

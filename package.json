@@ -1,0 +1,12 @@
+{
+  "name": "point-do-acai",
+  "version": "1.0.0",
+  "description": "Cardapio digital mobile-first do Point do Acai com painel admin e checkout por WhatsApp.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.22.3"
+  }
+}

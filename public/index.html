@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Point do Açaí | Cardápio Digital</title>
+    <meta
+      name="description"
+      content="Peça o seu Point do Açaí com poucos toques e envie a combinação perfeita direto no WhatsApp."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <nav class="topbar">
+          <div class="brand" id="brandAccessTrigger" role="button" tabindex="0" aria-label="Marca Point do Açaí">
+            <img src="/assets/logo.png" alt="Logo Point do Açaí" class="brand-logo" />
+            <div>
+              <p class="eyebrow">Sabor de verdade</p>
+              <h1 id="storeName">Point do Açaí</h1>
+            </div>
+          </div>
+        </nav>
+
+        <div class="hero-content">
+          <div class="hero-copy">
+            <p class="badge" id="cityLabel">Dom Henrique</p>
+            <h2 id="heroTitle">O sabor que mata a vontade chega mais rápido no seu WhatsApp</h2>
+            <p id="heroText">
+              Escolha seu açaí, monte seus favoritos e envie o pedido em segundos para receber aquela explosão de sabor sem sair de casa.
+            </p>
+            <div class="hero-actions">
+              <a class="primary-button" href="#acaiBuilderSection">Montar meu açaí</a>
+              <button class="secondary-button" id="openCartButton" type="button">Abrir pedido</button>
+            </div>
+            <div class="hero-inline-notes" aria-label="Destaques">
+              <span>Pedido rápido</span>
+              <span>Monte do seu jeito</span>
+              <span>Finalização no WhatsApp</span>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-visual-glow"></div>
+            <img src="/assets/copos.png" alt="" class="hero-cups-image" />
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="section acai-builder-section" id="acaiBuilderSection">
+          <div class="acai-builder-shell">
+            <div class="acai-builder-header">
+              <div>
+                <p class="section-label">Montador especial</p>
+                <h3 class="menu-category-title">Monte seu açaí do seu jeito</h3>
+                <p>Fluxo rápido, organizado e pensado primeiro para quem pede pelo celular.</p>
+              </div>
+              <button class="builder-ghost-button" id="builderJumpToMenu" type="button">Ver cardápio completo</button>
+            </div>
+
+            <div class="acai-builder-grid">
+              <section class="builder-panel builder-panel-base">
+                <div class="builder-title-row">
+                  <span class="builder-step">1</span>
+                  <div>
+                    <h4>Escolha sua base</h4>
+                    <p>Escolha entre self-service por gramas ou uma base pronta.</p>
+                  </div>
+                </div>
+                <div class="builder-custom-box">
+                  <div class="builder-custom-copy">
+                    <strong>Self-service de açaí puro</strong>
+                    <span>Defina a gramagem do seu açaí e complete com os adicionais logo abaixo.</span>
+                  </div>
+                  <div class="builder-grams-row">
+                    <label for="acaiGramsInput">Quantas gramas?</label>
+                    <div class="builder-grams-input-wrap">
+                      <input id="acaiGramsInput" type="number" min="100" step="50" value="300" inputmode="numeric" />
+                      <span>g</span>
+                    </div>
+                  </div>
+                  <div class="builder-grams-presets" id="acaiGramPresets"></div>
+                </div>
+                <div class="builder-base-list" id="acaiBaseList"></div>
+              </section>
+
+              <aside class="builder-summary" id="acaiSummaryCard">
+                <p class="section-label">Resumo do açaí</p>
+                <h4 id="acaiSummaryTitle">Escolha sua base</h4>
+                <p class="builder-summary-copy" id="acaiSummaryCopy">Selecione um tamanho e monte uma combinação do seu jeito.</p>
+
+                <div class="builder-quantity-row">
+                  <span>Quantidade</span>
+                  <div class="quantity-picker">
+                    <button id="builderQtyMinus" type="button" aria-label="Diminuir quantidade">-</button>
+                    <strong id="builderQtyValue">1</strong>
+                    <button id="builderQtyPlus" type="button" aria-label="Aumentar quantidade">+</button>
+                  </div>
+                </div>
+
+                <div class="builder-selected-list" id="acaiSelectedAddons"></div>
+
+                <div class="builder-total-box">
+                  <div>
+                    <span>Base</span>
+                    <strong id="acaiBasePrice">R$ 0,00</strong>
+                  </div>
+                  <div>
+                    <span>Adicionais</span>
+                    <strong id="acaiAddonsPrice">R$ 0,00</strong>
+                  </div>
+                  <div class="builder-total-row">
+                    <span>Total do combo</span>
+                    <strong id="acaiComboPrice">R$ 0,00</strong>
+                  </div>
+                </div>
+
+                <button class="primary-button full-button" id="addAcaiComboButton" type="button">Adicionar açaí ao pedido</button>
+                <p class="helper-text" id="acaiBuilderFeedback"></p>
+              </aside>
+
+              <section class="builder-panel builder-panel-addons">
+                <div class="builder-title-row">
+                  <span class="builder-step">2</span>
+                  <div>
+                    <h4>Capriche nos adicionais</h4>
+                    <p>Toque para incluir ou remover seus complementos favoritos.</p>
+                  </div>
+                </div>
+                <div class="builder-addon-groups" id="acaiAddonGroups"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <section class="section section-controls" id="menuSection">
+          <div class="menu-controls-header">
+            <div>
+              <p class="section-label">Cardápio completo</p>
+              <h3 class="controls-title">Escolha por categoria e encontre seu pedido sem rolar demais.</h3>
+            </div>
+          </div>
+          <div class="search-wrap">
+            <label for="searchInput">O que vai te conquistar hoje?</label>
+            <input id="searchInput" type="search" placeholder="Ex.: açaí, pastel, x-bacon..." />
+          </div>
+          <div class="category-chips" id="categoryChips"></div>
+          <div class="menu-summary" id="menuSummary"></div>
+        </section>
+
+        <section class="section">
+          <div class="menu-grid" id="menuGrid"></div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
+      <div class="cart-header">
+        <div>
+          <p class="section-label">Seu momento de sabor</p>
+          <h3>Seu pedido</h3>
+        </div>
+        <button class="icon-button" id="closeCartButton" type="button" aria-label="Fechar carrinho">X</button>
+      </div>
+
+      <div class="cart-items" id="cartItems"></div>
+
+      <form class="checkout-form" id="checkoutForm">
+        <h4>Falta pouco para finalizar</h4>
+        <div class="form-grid">
+          <label>
+            Nome
+            <input name="customerName" required />
+          </label>
+          <label>
+            Telefone
+            <input name="customerPhone" inputmode="tel" required />
+          </label>
+          <label class="full">
+            Endereço
+            <input name="customerAddress" required />
+          </label>
+          <label>
+            Bairro
+            <input name="neighborhood" />
+          </label>
+          <label>
+            Pagamento
+            <select name="paymentMethod">
+              <option value="Pix">Pix</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Cartao">Cartão</option>
+            </select>
+          </label>
+          <label>
+            Entrega
+            <select name="deliveryZoneName" id="deliveryZoneSelect"></select>
+          </label>
+          <label class="full">
+            Referência
+            <input name="referenceInfo" placeholder="Rua, ponto de referência, bloco..." />
+          </label>
+          <label class="full">
+            Observações
+            <textarea name="notes" rows="3" placeholder="Sem cebola, mais granola, troco para..."></textarea>
+          </label>
+        </div>
+
+        <div class="cart-summary">
+          <div>
+            <span>Subtotal</span>
+            <strong id="subtotalValue">R$ 0,00</strong>
+          </div>
+          <div>
+            <span>Entrega</span>
+            <strong id="deliveryValue">R$ 0,00</strong>
+          </div>
+          <div class="total-row">
+            <span>Total</span>
+            <strong id="totalValue">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <button class="primary-button full-button" type="submit">Finalizar meu pedido no WhatsApp</button>
+        <p class="helper-text" id="checkoutFeedback"></p>
+      </form>
+    </aside>
+
+    <button class="floating-cart" id="floatingCartButton" type="button">
+      <span>Meu pedido</span>
+      <strong id="floatingCartCount">0 item</strong>
+    </button>
+
+    <div class="admin-toast" id="adminToast" aria-live="polite"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

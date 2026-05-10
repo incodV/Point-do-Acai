@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin | Point do Acai</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/admin/admin.css" />
+  </head>
+  <body>
+    <main class="admin-shell">
+      <section class="admin-login" id="loginPanel">
+        <div class="admin-brand">
+          <img src="/assets/logo.png" alt="Logo Point do Acai" />
+          <div>
+            <p class="eyebrow">Painel administrativo</p>
+            <h1>Point do Acai</h1>
+          </div>
+        </div>
+
+        <form id="loginForm" class="panel" autocomplete="on">
+          <h2>Entrar</h2>
+          <label>
+            Usuario
+            <input name="username" autocomplete="username" autofocus required />
+          </label>
+          <label>
+            Senha
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button type="submit">Acessar painel</button>
+          <p class="helper" id="loginFeedback">Preencha seus dados para entrar no painel.</p>
+        </form>
+      </section>
+
+      <section class="admin-app hidden" id="adminApp">
+        <header class="admin-header">
+          <div>
+            <p class="eyebrow">Operacao</p>
+            <h2>Painel do cardapio</h2>
+            <span id="sessionUser"></span>
+          </div>
+          <div class="header-actions">
+            <a href="/">Ver vitrine</a>
+            <button id="logoutButton" type="button">Sair</button>
+          </div>
+        </header>
+
+        <section class="kpi-grid" id="kpiGrid"></section>
+
+        <section class="admin-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Configuracoes</p>
+                <h3>Loja e WhatsApp</h3>
+              </div>
+            </div>
+            <form id="settingsForm" class="stack-form"></form>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Seguranca</p>
+                <h3>Senha admin</h3>
+              </div>
+            </div>
+            <form id="passwordForm" class="stack-form">
+              <label>
+                Senha atual
+                <input name="currentPassword" type="password" required />
+              </label>
+              <label>
+                Nova senha
+                <input name="nextPassword" type="password" minlength="6" required />
+              </label>
+              <button type="submit">Atualizar senha</button>
+              <p class="helper" id="passwordFeedback"></p>
+              <button type="button" id="metricsResetTrigger" class="stealth-trigger" aria-label="Ajuste interno">ajuste interno</button>
+            </form>
+          </article>
+        </section>
+
+        <section class="admin-grid">
+          <article class="panel wide">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Catalogo</p>
+                <h3>Produtos</h3>
+              </div>
+            </div>
+            <form id="productForm" class="product-form"></form>
+
+            <div class="catalog-toolbar">
+              <label class="toolbar-field">
+                Buscar produto
+                <input id="productSearchInput" type="search" placeholder="Ex.: acai, pastel, queijo..." />
+              </label>
+              <label class="toolbar-field">
+                Categoria
+                <select id="productCategoryFilter"></select>
+              </label>
+            </div>
+
+            <div class="catalog-summary" id="productsCountLabel"></div>
+            <div class="products-grid" id="productsTableBody"></div>
+            <div class="empty-grid-state hidden" id="productsEmptyState">
+              Nenhum produto encontrado com esse filtro.
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Metricas</p>
+                <h3>Itens mais pedidos</h3>
+              </div>
+            </div>
+            <div id="topItemsList" class="list-stack"></div>
+
+            <div class="panel-header top-space">
+              <div>
+                <p class="eyebrow">Pedidos</p>
+                <h3>Ultimos registros</h3>
+              </div>
+            </div>
+            <div id="recentOrdersList" class="list-stack"></div>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <script src="/admin/admin.js" defer></script>
+  </body>
+</html>
