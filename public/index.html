@@ -60,44 +60,67 @@
             <div class="acai-builder-header">
               <div>
                 <p class="section-label">Montador especial</p>
-                <h3 class="menu-category-title">Monte seu açaí do seu jeito</h3>
-                <p>Fluxo rápido, organizado e pensado primeiro para quem pede pelo celular.</p>
+                <h3 class="menu-category-title">Monte seu açaí do seu jeito!</h3>
+                <p>Escolha a porção, avance para os acompanhamentos e finalize em poucos toques.</p>
               </div>
               <button class="builder-ghost-button" id="builderJumpToMenu" type="button">Ver cardápio completo</button>
             </div>
 
+            <div class="acai-builder-progress" id="acaiBuilderProgress"></div>
+
             <div class="acai-builder-grid">
-              <section class="builder-panel builder-panel-base">
-                <div class="builder-title-row">
-                  <span class="builder-step">1</span>
-                  <div>
-                    <h4>Escolha sua base</h4>
-                    <p>Escolha entre self-service por gramas ou uma base pronta.</p>
-                  </div>
+              <section class="builder-stage-column">
+                <div class="builder-stage-head">
+                  <p class="builder-stage-kicker" id="acaiStageKicker">Passo 1</p>
+                  <h4 id="acaiStageTitle">Escolha a 1ª porção</h4>
+                  <p id="acaiStageDescription">Selecione um tamanho pronto ou monte seu açaí puro por gramas.</p>
                 </div>
-                <div class="builder-custom-box">
-                  <div class="builder-custom-copy">
-                    <strong>Self-service de açaí puro</strong>
-                    <span>Defina a gramagem do seu açaí e complete com os adicionais logo abaixo.</span>
-                  </div>
-                  <div class="builder-grams-row">
-                    <label for="acaiGramsInput">Quantas gramas?</label>
-                    <div class="builder-grams-input-wrap">
-                      <input id="acaiGramsInput" type="number" min="100" step="50" value="300" inputmode="numeric" />
-                      <span>g</span>
+
+                <section class="builder-panel builder-panel-base" id="builderBasePanel">
+                  <div class="builder-title-row">
+                    <span class="builder-step">1</span>
+                    <div>
+                      <h4>Escolha a porção</h4>
+                      <p>Defina o tamanho da tigela antes de seguir.</p>
                     </div>
                   </div>
-                  <div class="builder-grams-presets" id="acaiGramPresets"></div>
-                </div>
-                <div class="builder-base-list" id="acaiBaseList"></div>
+                  <div class="builder-custom-box">
+                    <div class="builder-custom-copy">
+                      <strong>Açaí puro por gramas</strong>
+                      <span>Defina a gramagem da porção e avance só depois disso.</span>
+                    </div>
+                    <div class="builder-grams-row">
+                      <label for="acaiGramsInput">Quantas gramas?</label>
+                      <div class="builder-grams-input-wrap">
+                        <input id="acaiGramsInput" type="number" min="100" step="50" value="300" inputmode="numeric" />
+                        <span>g</span>
+                      </div>
+                    </div>
+                    <div class="builder-grams-presets" id="acaiGramPresets"></div>
+                  </div>
+                  <div class="builder-base-list" id="acaiBaseList"></div>
+                </section>
+
+                <section class="builder-panel builder-panel-addons" id="builderAddonsPanel">
+                  <div class="builder-title-row">
+                    <span class="builder-step">2</span>
+                    <div>
+                      <h4>Escolha os acompanhamentos</h4>
+                      <p>Se quiser, pule esta parte e fique só com o açaí puro.</p>
+                    </div>
+                  </div>
+                  <div class="builder-addon-groups" id="acaiAddonGroups"></div>
+                </section>
               </section>
 
               <aside class="builder-summary" id="acaiSummaryCard">
-                <p class="section-label">Resumo do açaí</p>
-                <h4 id="acaiSummaryTitle">Escolha sua base</h4>
-                <p class="builder-summary-copy" id="acaiSummaryCopy">Selecione um tamanho e monte uma combinação do seu jeito.</p>
+                <p class="section-label">Resumo do pedido</p>
+                <h4 id="acaiSummaryTitle">Seu açaí começa aqui</h4>
+                <p class="builder-summary-copy" id="acaiSummaryCopy">Nada entra no carrinho antes de você finalizar a montagem.</p>
 
-                <div class="builder-quantity-row">
+                <div class="builder-summary-portions" id="acaiSummaryPortions"></div>
+
+                <div class="builder-quantity-row" id="acaiBuilderQuantityRow">
                   <span>Quantidade</span>
                   <div class="quantity-picker">
                     <button id="builderQtyMinus" type="button" aria-label="Diminuir quantidade">-</button>
@@ -106,15 +129,13 @@
                   </div>
                 </div>
 
-                <div class="builder-selected-list" id="acaiSelectedAddons"></div>
-
                 <div class="builder-total-box">
                   <div>
-                    <span>Base</span>
+                    <span>Porções</span>
                     <strong id="acaiBasePrice">R$ 0,00</strong>
                   </div>
                   <div>
-                    <span>Adicionais</span>
+                    <span>Acompanhamentos</span>
                     <strong id="acaiAddonsPrice">R$ 0,00</strong>
                   </div>
                   <div class="builder-total-row">
@@ -123,20 +144,14 @@
                   </div>
                 </div>
 
-                <button class="primary-button full-button" id="addAcaiComboButton" type="button">Adicionar açaí ao pedido</button>
+                <div class="builder-actions">
+                  <button class="secondary-button subtle-button" id="builderBackButton" type="button">Voltar</button>
+                  <button class="secondary-button subtle-button" id="builderSecondaryButton" type="button">Adicionar 2ª porção</button>
+                  <button class="primary-button full-button" id="builderPrimaryButton" type="button">Continuar</button>
+                </div>
+
                 <p class="helper-text" id="acaiBuilderFeedback"></p>
               </aside>
-
-              <section class="builder-panel builder-panel-addons">
-                <div class="builder-title-row">
-                  <span class="builder-step">2</span>
-                  <div>
-                    <h4>Capriche nos adicionais</h4>
-                    <p>Toque para incluir ou remover seus complementos favoritos.</p>
-                  </div>
-                </div>
-                <div class="builder-addon-groups" id="acaiAddonGroups"></div>
-              </section>
             </div>
           </div>
         </section>

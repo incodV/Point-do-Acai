@@ -292,10 +292,21 @@ async function createOrder(database, body) {
       items
         .flatMap((item) => {
           const combo = item.combo || {};
+          const portions = Array.isArray(combo.portions)
+            ? combo.portions
+            : [
+                {
+                  baseProductId: combo.baseProductId,
+                  addonIds: combo.addonIds
+                }
+              ];
+
           return [
             Number(item.productId),
-            Number(combo.baseProductId),
-            ...(Array.isArray(combo.addonIds) ? combo.addonIds.map(Number) : [])
+            ...portions.flatMap((portion) => [
+              Number(portion.baseProductId),
+              ...(Array.isArray(portion.addonIds) ? portion.addonIds.map(Number) : [])
+            ])
           ];
         })
         .filter(Boolean)
@@ -431,35 +442,59 @@ function buildOrderMessage(order) {
 
 function normalizeAcaiCombo(rawCombo, productMap) {
   const combo = rawCombo && typeof rawCombo === "object" ? rawCombo : {};
-  const addonIds = Array.from(new Set((Array.isArray(combo.addonIds) ? combo.addonIds : []).map(Number).filter(Boolean)));
-  const addonItems = addonIds.map((id) => productMap.get(id));
+  const portions = Array.isArray(combo.portions) && combo.portions.length
+    ? combo.portions
+    : [
+        {
+          mode: combo.mode,
+          grams: combo.grams,
+          baseProductId: combo.baseProductId,
+          addonIds: combo.addonIds
+        }
+      ];
 
-  if (addonItems.some((item) => !item || item.category_slug !== "adicionais-acai")) {
-    throw new Error("Um adicional de acai nao esta mais disponivel.");
-  }
+  const normalizedPortions = portions.map((portion, index) => {
+    const addonIds = Array.from(new Set((Array.isArray(portion.addonIds) ? portion.addonIds : []).map(Number).filter(Boolean)));
+    const addonItems = addonIds.map((id) => productMap.get(id));
 
-  const addonsPrice = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
-  const addonsLabel = addonItems.map((item) => item.name).join(", ");
-
-  if (combo.mode === "preset") {
-    const baseProduct = productMap.get(Number(combo.baseProductId));
-    if (!baseProduct || baseProduct.category_slug !== "acai-po-guarana") {
-      throw new Error("A base de acai escolhida nao esta mais disponivel.");
+    if (addonItems.some((item) => !item || item.category_slug !== "adicionais-acai")) {
+      throw new Error("Um adicional de acai nao está mais disponível.");
     }
 
-    return {
-      unitPrice: roundMoney(Number(baseProduct.price) + addonsPrice),
-      label: addonsLabel ? `${baseProduct.name} | Adicionais: ${addonsLabel}` : baseProduct.name
-    };
-  }
+    const addonsPrice = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const addonsLabel = addonItems.map((item) => item.name).join(", ");
 
-  const grams = Math.max(100, Number(combo.grams || 0));
-  const basePrice = roundMoney((grams / 100) * ACAI_PRICE_PER_100G);
-  const baseLabel = `Acai puro ${grams}g`;
+    if (portion.mode === "preset") {
+      const baseProduct = productMap.get(Number(portion.baseProductId));
+      if (!baseProduct || baseProduct.category_slug !== "acai-po-guarana") {
+        throw new Error("Uma das porções de açaí não está mais disponível.");
+      }
+
+      return {
+        unitPrice: roundMoney(Number(baseProduct.price) + addonsPrice),
+        label: addonsLabel ? `${baseProduct.name} | Acompanhamentos: ${addonsLabel}` : baseProduct.name
+      };
+    }
+
+    const grams = Math.max(100, Number(portion.grams || 0));
+    const basePrice = roundMoney((grams / 100) * ACAI_PRICE_PER_100G);
+    const baseLabel = `Açaí puro ${grams}g`;
+
+    return {
+      unitPrice: roundMoney(basePrice + addonsPrice),
+      label: addonsLabel ? `${baseLabel} | Acompanhamentos: ${addonsLabel}` : baseLabel
+    };
+  });
+
+  const unitPrice = normalizedPortions.reduce((sum, portion) => sum + portion.unitPrice, 0);
+  const label =
+    normalizedPortions.length === 1
+      ? normalizedPortions[0].label
+      : normalizedPortions.map((portion, index) => `${index + 1}ª porção: ${portion.label}`).join(" || ");
 
   return {
-    unitPrice: roundMoney(basePrice + addonsPrice),
-    label: addonsLabel ? `${baseLabel} | Adicionais: ${addonsLabel}` : baseLabel
+    unitPrice: roundMoney(unitPrice),
+    label
   };
 }
 
@@ -667,3 +702,5 @@ async function serveStaticFile(pathname, response) {
 module.exports = {
   createApp
 };
+
+

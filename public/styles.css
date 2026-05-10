@@ -614,6 +614,146 @@ main > .section {
   border-top: 1px dashed rgba(44, 17, 47, 0.18);
 }
 
+.builder-stage-column,
+.builder-stage-head,
+.builder-summary-portions,
+.builder-actions {
+  display: grid;
+  gap: 16px;
+}
+
+.acai-builder-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.builder-progress-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(69, 22, 79, 0.08);
+  color: var(--ink-soft);
+}
+
+.builder-progress-item span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(154, 33, 142, 0.08);
+  font-weight: 800;
+  color: var(--berry);
+}
+
+.builder-progress-item strong {
+  font-size: 0.95rem;
+}
+
+.builder-progress-item.is-active {
+  border-color: rgba(154, 33, 142, 0.22);
+  color: var(--ink);
+  box-shadow: 0 16px 30px rgba(48, 12, 54, 0.08);
+}
+
+.builder-progress-item.is-active span,
+.builder-progress-item.is-complete span {
+  background: var(--berry);
+  color: white;
+}
+
+.builder-progress-item.is-complete {
+  color: var(--ink);
+}
+
+.builder-stage-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--berry);
+}
+
+.builder-stage-head h4,
+.builder-stage-head p {
+  margin: 0;
+}
+
+.builder-stage-head h4 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.builder-panel.is-hidden,
+.is-hidden {
+  display: none !important;
+}
+
+.builder-summary-portions {
+  gap: 12px;
+}
+
+.builder-portion-card {
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(69, 22, 79, 0.08);
+}
+
+.builder-portion-card.is-active {
+  border-color: rgba(154, 33, 142, 0.22);
+  box-shadow: 0 14px 28px rgba(48, 12, 54, 0.08);
+}
+
+.builder-portion-card-header,
+.builder-portion-card-footer,
+.builder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.builder-portion-card-header {
+  align-items: start;
+}
+
+.builder-portion-card-header span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.builder-portion-card p {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+}
+
+.builder-edit-link {
+  border: 0;
+  background: transparent;
+  color: var(--berry);
+  font-weight: 700;
+}
+
+.builder-actions {
+  flex-wrap: wrap;
+}
+
+.builder-actions > * {
+  flex: 1 1 180px;
+}
+
+.subtle-button {
+  min-height: 48px;
+}
+
 .search-wrap {
   display: grid;
   gap: 8px;
@@ -1143,17 +1283,8 @@ main > .section {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .builder-panel-base {
-    order: 1;
-  }
-
+  .builder-stage-column,
   .builder-summary {
-    order: 2;
-    margin-top: 14px;
-  }
-
-  .builder-panel-addons {
-    order: 3;
     margin-top: 14px;
   }
 
@@ -1246,9 +1377,6 @@ main > .section {
 
   .acai-builder-grid {
     grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-    grid-template-areas:
-      "base summary"
-      "addons summary";
     align-items: start;
     gap: 18px;
   }
@@ -1256,14 +1384,6 @@ main > .section {
   .builder-custom-box {
     grid-template-columns: minmax(0, 1fr) 220px;
     align-items: end;
-  }
-
-  .builder-panel-base {
-    grid-area: base;
-  }
-
-  .builder-panel-addons {
-    grid-area: addons;
   }
 
   .builder-base-list {
@@ -1280,9 +1400,9 @@ main > .section {
   }
 
   .builder-summary {
-    grid-area: summary;
     position: sticky;
     top: 18px;
+    margin-top: 0;
   }
 
   .menu-grid {

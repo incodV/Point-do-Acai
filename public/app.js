@@ -5,17 +5,26 @@ const state = {
   search: "",
   cart: loadCart(),
   acaiBuilder: {
-    mode: null,
-    baseId: null,
-    grams: 300,
-    gramsDraft: "300",
+    step: "base",
+    activePortion: 0,
+    portionCount: 1,
     quantity: 1,
-    addons: new Set()
+    portions: [createEmptyAcaiPortion()]
   }
 };
 
 const ACAI_PRICE_PER_100G = 4.6;
 const ACAI_GRAM_PRESETS = [300, 400, 500, 700, 1000];
+
+function createEmptyAcaiPortion() {
+  return {
+    mode: null,
+    baseId: null,
+    grams: 300,
+    gramsDraft: "300",
+    addons: new Set()
+  };
+}
 
 const elements = {
   storeName: document.getElementById("storeName"),
@@ -39,9 +48,16 @@ const elements = {
   adminToast: document.getElementById("adminToast"),
   acaiBaseList: document.getElementById("acaiBaseList"),
   acaiAddonGroups: document.getElementById("acaiAddonGroups"),
+  acaiBuilderProgress: document.getElementById("acaiBuilderProgress"),
+  acaiStageKicker: document.getElementById("acaiStageKicker"),
+  acaiStageTitle: document.getElementById("acaiStageTitle"),
+  acaiStageDescription: document.getElementById("acaiStageDescription"),
+  builderBasePanel: document.getElementById("builderBasePanel"),
+  builderAddonsPanel: document.getElementById("builderAddonsPanel"),
   acaiSummaryTitle: document.getElementById("acaiSummaryTitle"),
   acaiSummaryCopy: document.getElementById("acaiSummaryCopy"),
-  acaiSelectedAddons: document.getElementById("acaiSelectedAddons"),
+  acaiSummaryPortions: document.getElementById("acaiSummaryPortions"),
+  acaiBuilderQuantityRow: document.getElementById("acaiBuilderQuantityRow"),
   acaiBasePrice: document.getElementById("acaiBasePrice"),
   acaiAddonsPrice: document.getElementById("acaiAddonsPrice"),
   acaiComboPrice: document.getElementById("acaiComboPrice"),
@@ -49,7 +65,9 @@ const elements = {
   builderQtyMinus: document.getElementById("builderQtyMinus"),
   builderQtyPlus: document.getElementById("builderQtyPlus"),
   builderQtyValue: document.getElementById("builderQtyValue"),
-  addAcaiComboButton: document.getElementById("addAcaiComboButton"),
+  builderBackButton: document.getElementById("builderBackButton"),
+  builderSecondaryButton: document.getElementById("builderSecondaryButton"),
+  builderPrimaryButton: document.getElementById("builderPrimaryButton"),
   builderJumpToMenu: document.getElementById("builderJumpToMenu"),
   acaiGramsInput: document.getElementById("acaiGramsInput"),
   acaiGramPresets: document.getElementById("acaiGramPresets")
@@ -65,7 +83,9 @@ elements.searchInput.addEventListener("input", (event) => {
 });
 elements.builderQtyMinus.addEventListener("click", () => updateBuilderQuantity(-1));
 elements.builderQtyPlus.addEventListener("click", () => updateBuilderQuantity(1));
-elements.addAcaiComboButton.addEventListener("click", addAcaiComboToCart);
+elements.builderBackButton.addEventListener("click", handleBuilderBack);
+elements.builderSecondaryButton.addEventListener("click", handleBuilderSecondaryAction);
+elements.builderPrimaryButton.addEventListener("click", handleBuilderPrimaryAction);
 elements.acaiGramsInput.addEventListener("input", handleGramsInput);
 elements.acaiGramsInput.addEventListener("blur", handleGramsBlur);
 elements.builderJumpToMenu.addEventListener("click", () => {
@@ -122,21 +142,90 @@ function getAcaiAddonItems() {
   const category = state.categories.find((entry) => entry.slug === "adicionais-acai");
   return category ? category.items : [];
 }
+function getBuilderPortion(index = state.acaiBuilder.activePortion) {
+  while (state.acaiBuilder.portions.length <= index) {
+    state.acaiBuilder.portions.push(createEmptyAcaiPortion());
+  }
+  return state.acaiBuilder.portions[index];
+}
+
+function getBuilderPortions() {
+  return state.acaiBuilder.portions.slice(0, state.acaiBuilder.portionCount);
+}
+
+function getPortionBaseItem(portion) {
+  return portion.mode === "preset" ? findProduct(portion.baseId) : null;
+}
+
+function getPortionAddonItems(portion) {
+  return Array.from(portion.addons).map(findProduct).filter(Boolean);
+}
+
+function getPortionBasePrice(portion) {
+  if (portion.mode === "custom") {
+    return calculateCustomAcaiPrice(portion.grams);
+  }
+  return Number(getPortionBaseItem(portion)?.price || 0);
+}
+
+function getPortionSummary(portion) {
+  const baseItem = getPortionBaseItem(portion);
+  const addonItems = getPortionAddonItems(portion);
+  const basePrice = getPortionBasePrice(portion);
+  const addonsPrice = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+  const baseLabel =
+    portion.mode === "custom"
+      ? `Açaí puro ${portion.grams}g`
+      : baseItem
+        ? baseItem.name
+        : "Porção ainda não escolhida";
+
+  return {
+    baseItem,
+    addonItems,
+    basePrice,
+    addonsPrice,
+    baseLabel,
+    totalPrice: roundMoney(basePrice + addonsPrice)
+  };
+}
+
+function hasPortionSelection(portion) {
+  if (portion.mode === "custom") {
+    return Number(portion.grams || 0) >= 100;
+  }
+  return portion.mode === "preset" && Boolean(getPortionBaseItem(portion));
+}
+
+function hasValidBuilder() {
+  return getBuilderPortions().every(hasPortionSelection);
+}
+
+function resetAcaiBuilder() {
+  state.acaiBuilder = {
+    step: "base",
+    activePortion: 0,
+    portionCount: 1,
+    quantity: 1,
+    portions: [createEmptyAcaiPortion()]
+  };
+}
 
 function renderAcaiBuilder() {
   const baseItems = getAcaiBaseItems();
   const addonItems = getAcaiAddonItems();
+  const portion = getBuilderPortion();
 
   if (!baseItems.length) {
     elements.acaiBaseList.innerHTML = `<div class="empty-state">As bases de açaí ainda não estão disponíveis.</div>`;
     return;
   }
 
-  elements.acaiGramsInput.value = state.acaiBuilder.gramsDraft;
+  elements.acaiGramsInput.value = portion.gramsDraft;
   elements.acaiGramPresets.innerHTML = ACAI_GRAM_PRESETS.map(
     (grams) => `
       <button
-        class="builder-gram-chip ${state.acaiBuilder.mode === "custom" && state.acaiBuilder.grams === grams ? "active" : ""}"
+        class="builder-gram-chip ${portion.mode === "custom" && portion.grams === grams ? "active" : ""}"
         data-builder-grams="${grams}"
         type="button"
       >
@@ -146,35 +235,36 @@ function renderAcaiBuilder() {
   ).join("");
 
   const customCard = `
-    <button class="builder-base-card ${state.acaiBuilder.mode === "custom" ? "active" : ""}" data-builder-mode="custom" type="button">
+    <button class="builder-base-card ${portion.mode === "custom" ? "active" : ""}" data-builder-mode="custom" type="button">
       <span class="product-code">SELF</span>
       <strong>Açaí puro por gramas</strong>
       <small>Monte sua tigela do zero por ${formatCurrency(ACAI_PRICE_PER_100G)} a cada 100g.</small>
-      <span class="builder-price">${state.acaiBuilder.mode === "custom" ? formatCurrency(calculateCustomAcaiPrice(state.acaiBuilder.grams)) : "Toque para montar"}</span>
+      <span class="builder-price">${portion.mode === "custom" ? formatCurrency(calculateCustomAcaiPrice(portion.grams)) : "Toque para montar"}</span>
     </button>
   `;
 
   elements.acaiBaseList.innerHTML =
     customCard +
     baseItems
-    .map(
-      (item) => `
-        <button class="builder-base-card ${state.acaiBuilder.mode === "preset" && state.acaiBuilder.baseId === item.id ? "active" : ""}" data-builder-base="${item.id}" type="button">
-          <span class="product-code">${escapeHtml(item.code || "")}</span>
-          <strong>${escapeHtml(item.name)}</strong>
-          <small>${escapeHtml(item.ingredients || "")}</small>
-          <span class="builder-price">${formatCurrency(item.price)}</span>
-        </button>
-      `
-    )
-    .join("");
+      .map(
+        (item) => `
+          <button class="builder-base-card ${portion.mode === "preset" && portion.baseId === item.id ? "active" : ""}" data-builder-base="${item.id}" type="button">
+            <span class="product-code">${escapeHtml(item.code || "")}</span>
+            <strong>${escapeHtml(item.name)}</strong>
+            <small>${escapeHtml(item.ingredients || "")}</small>
+            <span class="builder-price">${formatCurrency(item.price)}</span>
+          </button>
+        `
+      )
+      .join("");
 
   elements.acaiGramPresets.querySelectorAll("[data-builder-grams]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.acaiBuilder.mode = "custom";
-      state.acaiBuilder.grams = Number(button.dataset.builderGrams);
-      state.acaiBuilder.gramsDraft = String(state.acaiBuilder.grams);
-      elements.acaiGramsInput.value = state.acaiBuilder.gramsDraft;
+      const activePortion = getBuilderPortion();
+      activePortion.mode = "custom";
+      activePortion.grams = Number(button.dataset.builderGrams);
+      activePortion.gramsDraft = String(activePortion.grams);
+      elements.acaiGramsInput.value = activePortion.gramsDraft;
       renderAcaiBuilder();
     });
   });
@@ -192,7 +282,7 @@ function renderAcaiBuilder() {
             ${group.items
               .map(
                 (item) => `
-                  <button class="builder-addon-chip ${state.acaiBuilder.addons.has(item.id) ? "active" : ""}" data-builder-addon="${item.id}" type="button">
+                  <button class="builder-addon-chip ${portion.addons.has(item.id) ? "active" : ""}" data-builder-addon="${item.id}" type="button">
                     <span>${escapeHtml(item.name)}</span>
                     <strong>${formatCurrency(item.price)}</strong>
                   </button>
@@ -207,31 +297,36 @@ function renderAcaiBuilder() {
 
   elements.acaiBaseList.querySelectorAll("[data-builder-mode]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.acaiBuilder.mode = button.dataset.builderMode;
+      const activePortion = getBuilderPortion();
+      activePortion.mode = button.dataset.builderMode;
       renderAcaiBuilder();
     });
   });
 
   elements.acaiBaseList.querySelectorAll("[data-builder-base]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.acaiBuilder.mode = "preset";
-      state.acaiBuilder.baseId = Number(button.dataset.builderBase);
+      const activePortion = getBuilderPortion();
+      activePortion.mode = "preset";
+      activePortion.baseId = Number(button.dataset.builderBase);
       renderAcaiBuilder();
     });
   });
 
   elements.acaiAddonGroups.querySelectorAll("[data-builder-addon]").forEach((button) => {
     button.addEventListener("click", () => {
+      const activePortion = getBuilderPortion();
       const itemId = Number(button.dataset.builderAddon);
-      if (state.acaiBuilder.addons.has(itemId)) {
-        state.acaiBuilder.addons.delete(itemId);
+      if (activePortion.addons.has(itemId)) {
+        activePortion.addons.delete(itemId);
       } else {
-        state.acaiBuilder.addons.add(itemId);
+        activePortion.addons.add(itemId);
       }
       renderAcaiBuilder();
     });
   });
 
+  renderBuilderStage();
+  renderBuilderProgress();
   updateAcaiSummary();
 }
 
@@ -248,81 +343,189 @@ function updateBuilderQuantity(delta) {
   updateAcaiSummary();
 }
 
+function renderBuilderProgress() {
+  const labels = ["Porção", "Acompanhamentos", "Revisão"];
+  const activeIndex = state.acaiBuilder.step === "base" ? 0 : state.acaiBuilder.step === "addons" ? 1 : 2;
+  elements.acaiBuilderProgress.innerHTML = labels
+    .map(
+      (label, index) => `
+        <div class="builder-progress-item ${index < activeIndex ? "is-complete" : ""} ${index === activeIndex ? "is-active" : ""}">
+          <span>${index + 1}</span>
+          <strong>${label}</strong>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function renderBuilderStage() {
+  const isSecondPortion = state.acaiBuilder.activePortion === 1;
+  const stageLabel = isSecondPortion ? "2ª porção" : "1ª porção";
+
+  if (state.acaiBuilder.step === "base") {
+    elements.acaiStageKicker.textContent = isSecondPortion ? "Passo 3" : "Passo 1";
+    elements.acaiStageTitle.textContent = `Escolha a ${stageLabel}`;
+    elements.acaiStageDescription.textContent = "Selecione o tamanho da tigela antes de seguir para os acompanhamentos.";
+  } else if (state.acaiBuilder.step === "addons") {
+    elements.acaiStageKicker.textContent = isSecondPortion ? "Passo 4" : "Passo 2";
+    elements.acaiStageTitle.textContent = `Complete a ${stageLabel}`;
+    elements.acaiStageDescription.textContent = "Adicione acompanhamentos favoritos ou avance com o açaí puro.";
+  } else {
+    elements.acaiStageKicker.textContent = "Revisão final";
+    elements.acaiStageTitle.textContent = "Confira suas porções";
+    elements.acaiStageDescription.textContent = "Revise tudo, escolha a quantidade e só então envie para o carrinho.";
+  }
+
+  elements.builderBasePanel.classList.toggle("is-hidden", state.acaiBuilder.step !== "base");
+  elements.builderAddonsPanel.classList.toggle("is-hidden", state.acaiBuilder.step !== "addons");
+}
+
 function updateAcaiSummary() {
-  const baseItem = state.acaiBuilder.mode === "preset" ? findProduct(state.acaiBuilder.baseId) : null;
-  const addonItems = Array.from(state.acaiBuilder.addons).map(findProduct).filter(Boolean);
-  const basePrice =
-    state.acaiBuilder.mode === "custom"
-      ? calculateCustomAcaiPrice(state.acaiBuilder.grams)
-      : state.acaiBuilder.mode === "preset"
-        ? Number(baseItem?.price || 0)
-        : 0;
-  const addonsPrice = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
-  const comboTotal = state.acaiBuilder.mode ? (basePrice + addonsPrice) * state.acaiBuilder.quantity : 0;
+  const portionSummaries = getBuilderPortions().map(getPortionSummary);
+  const portionsBase = portionSummaries.reduce((sum, portion) => sum + portion.basePrice, 0);
+  const portionsAddons = portionSummaries.reduce((sum, portion) => sum + portion.addonsPrice, 0);
+  const comboTotal = (portionsBase + portionsAddons) * state.acaiBuilder.quantity;
+  const canReview = hasValidBuilder();
 
   elements.builderQtyValue.textContent = String(state.acaiBuilder.quantity);
-  elements.acaiSummaryTitle.textContent =
-    state.acaiBuilder.mode === "custom"
-      ? `Açaí puro ${state.acaiBuilder.grams}g`
-      : baseItem
-        ? baseItem.name
-        : "Escolha sua base";
-  elements.acaiSummaryCopy.textContent = state.acaiBuilder.mode === "custom"
-    ? "Base personalizada com valor calculado pela gramagem escolhida."
-    : state.acaiBuilder.mode === "preset" && baseItem
-    ? "Combinação pronta para entrar no pedido com todos os adicionais selecionados."
-    : "Nada foi selecionado ainda. Escolha uma base para começar.";
-  elements.acaiBasePrice.textContent = formatCurrency(basePrice * state.acaiBuilder.quantity);
-  elements.acaiAddonsPrice.textContent = formatCurrency(state.acaiBuilder.mode ? addonsPrice * state.acaiBuilder.quantity : 0);
+  elements.acaiSummaryTitle.textContent = state.acaiBuilder.step === "review" ? "Seu combo está pronto" : "Seu açaí começa aqui";
+  elements.acaiSummaryCopy.textContent = !canReview
+    ? "Escolha a primeira porção para liberar os próximos passos."
+    : state.acaiBuilder.portionCount === 1
+      ? "Você pode finalizar assim ou adicionar uma segunda porção."
+      : "As duas porções serão enviadas juntas no mesmo pedido.";
+  elements.acaiBasePrice.textContent = formatCurrency(portionsBase * state.acaiBuilder.quantity);
+  elements.acaiAddonsPrice.textContent = formatCurrency(portionsAddons * state.acaiBuilder.quantity);
   elements.acaiComboPrice.textContent = formatCurrency(comboTotal);
+  elements.acaiBuilderQuantityRow.classList.toggle("is-hidden", state.acaiBuilder.step !== "review");
 
-  if (!state.acaiBuilder.mode) {
-    elements.acaiSelectedAddons.innerHTML = `<div class="builder-selected-empty">Toque em uma base para montar o seu açaí do zero.</div>`;
-  } else if (!addonItems.length) {
-    elements.acaiSelectedAddons.innerHTML = `<div class="builder-selected-empty">Seu açaí fica ainda melhor com alguns adicionais.</div>`;
-  } else {
-    elements.acaiSelectedAddons.innerHTML = `
-      <div class="builder-selected-stack">
-        ${addonItems
-          .map(
-            (item) => `
-              <div class="builder-selected-pill">
-                <span>${escapeHtml(item.name)}</span>
-                <strong>${formatCurrency(item.price)}</strong>
-              </div>
-            `
-          )
-          .join("")}
-      </div>
-    `;
+  elements.acaiSummaryPortions.innerHTML = portionSummaries
+    .map((summary, index) => {
+      const selected = hasPortionSelection(getBuilderPortion(index));
+      const addonText = summary.addonItems.length
+        ? `Acompanhamentos: ${summary.addonItems.map((item) => item.name).join(", ")}`
+        : "Sem acompanhamentos.";
+
+      return `
+        <article class="builder-portion-card ${state.acaiBuilder.activePortion === index ? "is-active" : ""}">
+          <div class="builder-portion-card-header">
+            <div>
+              <span>${index === 0 ? "1ª porção" : "2ª porção"}</span>
+              <strong>${escapeHtml(summary.baseLabel)}</strong>
+            </div>
+            ${selected ? `<button class="builder-edit-link" data-edit-portion="${index}" type="button">Editar</button>` : ""}
+          </div>
+          <p>${selected ? escapeHtml(addonText) : "Ainda não escolhida."}</p>
+          <div class="builder-portion-card-footer">
+            <strong>${formatCurrency(summary.totalPrice)}</strong>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  elements.acaiSummaryPortions.querySelectorAll("[data-edit-portion]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.acaiBuilder.activePortion = Number(button.dataset.editPortion);
+      state.acaiBuilder.step = "base";
+      elements.acaiBuilderFeedback.textContent = "";
+      renderAcaiBuilder();
+    });
+  });
+
+  elements.builderBackButton.classList.toggle("is-hidden", state.acaiBuilder.step === "base" && state.acaiBuilder.activePortion === 0);
+  elements.builderSecondaryButton.classList.toggle("is-hidden", state.acaiBuilder.step !== "review");
+  elements.builderSecondaryButton.textContent = state.acaiBuilder.portionCount === 1 ? "Adicionar 2ª porção" : "Remover 2ª porção";
+  elements.builderPrimaryButton.textContent =
+    state.acaiBuilder.step === "base"
+      ? "Continuar para acompanhamentos"
+      : state.acaiBuilder.step === "addons"
+        ? "Revisar pedido"
+        : "Adicionar ao pedido";
+}
+
+function handleBuilderPrimaryAction() {
+  const portion = getBuilderPortion();
+
+  if (state.acaiBuilder.step === "base") {
+    if (!hasPortionSelection(portion)) {
+      elements.acaiBuilderFeedback.textContent = "Escolha uma porção antes de continuar.";
+      return;
+    }
+    elements.acaiBuilderFeedback.textContent = "";
+    state.acaiBuilder.step = "addons";
+    renderAcaiBuilder();
+    return;
   }
+
+  if (state.acaiBuilder.step === "addons") {
+    elements.acaiBuilderFeedback.textContent = "";
+    state.acaiBuilder.step = "review";
+    renderAcaiBuilder();
+    return;
+  }
+
+  addAcaiComboToCart();
+}
+
+function handleBuilderBack() {
+  if (state.acaiBuilder.step === "addons") {
+    state.acaiBuilder.step = "base";
+  } else if (state.acaiBuilder.step === "review") {
+    state.acaiBuilder.activePortion = state.acaiBuilder.portionCount === 2 ? 1 : 0;
+    state.acaiBuilder.step = "addons";
+  } else if (state.acaiBuilder.step === "base" && state.acaiBuilder.activePortion === 1) {
+    state.acaiBuilder.step = "review";
+  }
+
+  elements.acaiBuilderFeedback.textContent = "";
+  renderAcaiBuilder();
+}
+
+function handleBuilderSecondaryAction() {
+  if (state.acaiBuilder.step !== "review") {
+    return;
+  }
+
+  if (state.acaiBuilder.portionCount === 1) {
+    state.acaiBuilder.portionCount = 2;
+    state.acaiBuilder.activePortion = 1;
+    getBuilderPortion(1);
+    state.acaiBuilder.step = "base";
+  } else {
+    state.acaiBuilder.portions = [state.acaiBuilder.portions[0]];
+    state.acaiBuilder.portionCount = 1;
+    state.acaiBuilder.activePortion = 0;
+    state.acaiBuilder.step = "review";
+  }
+
+  elements.acaiBuilderFeedback.textContent = "";
+  renderAcaiBuilder();
 }
 
 function addAcaiComboToCart() {
-  const baseItem = state.acaiBuilder.mode === "preset" ? findProduct(state.acaiBuilder.baseId) : null;
-  if (!state.acaiBuilder.mode) {
-    elements.acaiBuilderFeedback.textContent = "Escolha uma base de açaí antes de adicionar ao pedido.";
+  if (!hasValidBuilder()) {
+    elements.acaiBuilderFeedback.textContent = "Complete a montagem do açaí antes de enviar para o carrinho.";
     return;
   }
-  if (state.acaiBuilder.mode === "preset" && !baseItem) {
-    elements.acaiBuilderFeedback.textContent = "Escolha uma base de açaí para continuar.";
-    return;
-  }
-  if (state.acaiBuilder.mode === "custom" && state.acaiBuilder.grams < 100) {
-    elements.acaiBuilderFeedback.textContent = "Defina pelo menos 100g de açaí puro.";
-    return;
-  }
-  const addonIds = Array.from(state.acaiBuilder.addons).sort((left, right) => left - right);
+
   addAcaiComboItem({
-    mode: state.acaiBuilder.mode,
     quantity: state.acaiBuilder.quantity,
-    grams: state.acaiBuilder.mode === "custom" ? state.acaiBuilder.grams : null,
-    baseProductId: state.acaiBuilder.mode === "preset" ? baseItem.id : null,
-    baseName: state.acaiBuilder.mode === "preset" ? baseItem.name : `Açaí puro ${state.acaiBuilder.grams}g`,
-    addonIds,
-    addonNames: addonIds.map(findProduct).filter(Boolean).map((item) => item.name)
+    portions: getBuilderPortions().map((portion) => {
+      const summary = getPortionSummary(portion);
+      return {
+        mode: portion.mode,
+        grams: portion.mode === "custom" ? portion.grams : null,
+        baseProductId: portion.mode === "preset" ? summary.baseItem?.id || null : null,
+        baseName: summary.baseLabel,
+        addonIds: summary.addonItems.map((item) => item.id).sort((left, right) => left - right),
+        addonNames: summary.addonItems.map((item) => item.name)
+      };
+    })
   });
   renderCart();
+  resetAcaiBuilder();
+  renderAcaiBuilder();
   elements.acaiBuilderFeedback.textContent = "Açaí adicionado ao pedido com sucesso.";
   openCart();
 }
@@ -496,28 +699,40 @@ function addToCart(product, quantity, rerender = true) {
 }
 
 function addAcaiComboItem(combo) {
-  const cartKey = buildAcaiComboCartKey(combo);
+  const normalizedPortions = (Array.isArray(combo.portions) ? combo.portions : []).map((portion) => ({
+    mode: portion.mode,
+    grams: portion.mode === "custom" ? Number(portion.grams || 0) : null,
+    baseProductId: portion.mode === "preset" ? Number(portion.baseProductId || 0) : null,
+    addonIds: Array.isArray(portion.addonIds) ? portion.addonIds.map(Number).filter(Boolean) : [],
+    baseLabel: portion.baseName || "Açaí personalizado",
+    addonLabels: Array.isArray(portion.addonNames) ? portion.addonNames : []
+  }));
+
+  const portionSummaries = normalizedPortions.map((portion) => {
+    const baseUnitPrice = portion.mode === "custom" ? calculateCustomAcaiPrice(portion.grams) : Number(findProduct(portion.baseProductId)?.price || 0);
+    const addonItems = portion.addonIds.map(findProduct).filter(Boolean);
+    const addonsUnitPrice = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    return {
+      ...portion,
+      unitPrice: roundMoney(baseUnitPrice + addonsUnitPrice)
+    };
+  });
+
+  const cartKey = buildAcaiComboCartKey({ portions: portionSummaries });
   const existing = state.cart.find((entry) => entry.cartKey === cartKey);
   if (existing) {
     existing.quantity += combo.quantity;
   } else {
-    const addonItems = combo.addonIds.map(findProduct).filter(Boolean);
-    const baseUnitPrice = combo.mode === "custom" ? calculateCustomAcaiPrice(combo.grams) : Number(findProduct(combo.baseProductId)?.price || 0);
-    const addonsUnitPrice = addonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const comboName = portionSummaries.length > 1 ? `${portionSummaries.length} porções de açaí` : portionSummaries[0]?.baseLabel || "Açaí personalizado";
     state.cart.push({
       cartKey,
       kind: "acaiCombo",
       productId: null,
-      name: combo.baseName,
-      unitPrice: baseUnitPrice + addonsUnitPrice,
+      name: comboName,
+      unitPrice: portionSummaries.reduce((sum, portion) => sum + portion.unitPrice, 0),
       quantity: combo.quantity,
       combo: {
-        mode: combo.mode,
-        grams: combo.mode === "custom" ? combo.grams : null,
-        baseProductId: combo.mode === "preset" ? combo.baseProductId : null,
-        addonIds: combo.addonIds,
-        baseLabel: combo.baseName,
-        addonLabels: combo.addonNames
+        portions: portionSummaries
       }
     });
   }
@@ -526,7 +741,7 @@ function addAcaiComboItem(combo) {
 
 function renderCart() {
   if (!state.cart.length) {
-    elements.cartItems.innerHTML = `<div class="empty-state">Seu carrinho ainda esta vazio.</div>`;
+    elements.cartItems.innerHTML = `<div class="empty-state">Seu carrinho ainda está vazio.</div>`;
   } else {
     elements.cartItems.innerHTML = state.cart
       .map(
@@ -621,10 +836,21 @@ async function handleCheckout(event) {
           kind: "acaiCombo",
           quantity: item.quantity,
           combo: {
-            mode: item.combo?.mode || "custom",
-            grams: item.combo?.grams || null,
-            baseProductId: item.combo?.baseProductId || null,
-            addonIds: Array.isArray(item.combo?.addonIds) ? item.combo.addonIds : []
+            portions: Array.isArray(item.combo?.portions)
+              ? item.combo.portions.map((portion) => ({
+                  mode: portion.mode || "custom",
+                  grams: portion.mode === "custom" ? portion.grams || null : null,
+                  baseProductId: portion.mode === "preset" ? portion.baseProductId || null : null,
+                  addonIds: Array.isArray(portion.addonIds) ? portion.addonIds : []
+                }))
+              : [
+                  {
+                    mode: item.combo?.mode || "custom",
+                    grams: item.combo?.grams || null,
+                    baseProductId: item.combo?.baseProductId || null,
+                    addonIds: Array.isArray(item.combo?.addonIds) ? item.combo.addonIds : []
+                  }
+                ]
           }
         };
       }
@@ -673,25 +899,26 @@ function loadCart() {
 }
 
 function handleGramsInput(event) {
+  const portion = getBuilderPortion();
   const rawValue = String(event.target.value || "");
-  state.acaiBuilder.gramsDraft = rawValue;
-  state.acaiBuilder.mode = "custom";
+  portion.gramsDraft = rawValue;
+  portion.mode = "custom";
 
   const parsed = Number(rawValue);
   if (rawValue && Number.isFinite(parsed)) {
-    state.acaiBuilder.grams = Math.max(100, parsed);
+    portion.grams = Math.max(100, parsed);
   }
 
   updateAcaiSummary();
 }
 
 function handleGramsBlur() {
-  const parsed = Number(state.acaiBuilder.gramsDraft || 0);
-  state.acaiBuilder.grams = Math.max(100, Number.isFinite(parsed) && parsed > 0 ? parsed : state.acaiBuilder.grams || 300);
-  state.acaiBuilder.gramsDraft = String(state.acaiBuilder.grams);
+  const portion = getBuilderPortion();
+  const parsed = Number(portion.gramsDraft || 0);
+  portion.grams = Math.max(100, Number.isFinite(parsed) && parsed > 0 ? parsed : portion.grams || 300);
+  portion.gramsDraft = String(portion.grams);
   renderAcaiBuilder();
 }
-
 function calculateCustomAcaiPrice(grams) {
   return roundMoney((Number(grams || 0) / 100) * ACAI_PRICE_PER_100G);
 }
@@ -779,47 +1006,83 @@ function renderCartItemDetails(item) {
     return "";
   }
 
-  const lines = [];
-  if (item.combo.mode === "custom" && item.combo.grams) {
-    lines.push(`${item.combo.grams}g de açaí puro`);
-  }
-  if (item.combo.mode === "preset" && item.combo.baseLabel) {
-    lines.push(item.combo.baseLabel);
-  }
-  if (Array.isArray(item.combo.addonLabels) && item.combo.addonLabels.length) {
-    lines.push(`Adicionais: ${item.combo.addonLabels.join(", ")}`);
-  }
+  const portions = Array.isArray(item.combo.portions)
+    ? item.combo.portions
+    : [
+        {
+          mode: item.combo.mode,
+          grams: item.combo.grams,
+          baseLabel: item.combo.baseLabel,
+          addonLabels: item.combo.addonLabels || []
+        }
+      ];
 
-  return lines.length ? `<div class="cart-item-detail">${escapeHtml(lines.join(" | "))}</div>` : "";
+  const lines = portions.map((portion, index) => {
+    const baseLabel = portion.mode === "custom" ? `${portion.grams}g de açaí puro` : portion.baseLabel;
+    const addonsLabel = Array.isArray(portion.addonLabels) && portion.addonLabels.length ? ` | Acompanhamentos: ${portion.addonLabels.join(", ")}` : "";
+    return `${portions.length > 1 ? `${index + 1}ª porção: ` : ""}${baseLabel}${addonsLabel}`;
+  });
+
+  return lines.length ? `<div class="cart-item-detail">${lines.map((line) => escapeHtml(line)).join("<br />")}</div>` : "";
 }
 
 function buildAcaiComboCartKey(combo) {
-  const modePart = combo.mode === "custom" ? `grams-${combo.grams}` : `base-${combo.baseProductId}`;
-  const addonsPart = combo.addonIds.length ? combo.addonIds.join("-") : "sem-addons";
-  return `acai-combo-${modePart}-${addonsPart}`;
+  const portions = Array.isArray(combo.portions)
+    ? combo.portions
+    : [
+        {
+          mode: combo.mode,
+          grams: combo.grams,
+          baseProductId: combo.baseProductId,
+          addonIds: combo.addonIds || []
+        }
+      ];
+
+  const portionsPart = portions
+    .map((portion) => {
+      const modePart = portion.mode === "custom" ? `grams-${portion.grams}` : `base-${portion.baseProductId}`;
+      const addonsPart = Array.isArray(portion.addonIds) && portion.addonIds.length ? portion.addonIds.join("-") : "sem-addons";
+      return `${modePart}-${addonsPart}`;
+    })
+    .join("__");
+
+  return `acai-combo-${portionsPart}`;
 }
 
 function normalizeCartItem(item) {
   if (!item) return null;
 
   if (item.kind === "acaiCombo" || item.combo) {
-    const combo = {
-      mode: item.combo?.mode || "custom",
-      grams: Number(item.combo?.grams || 0) || null,
-      baseProductId: Number(item.combo?.baseProductId || 0) || null,
-      addonIds: Array.isArray(item.combo?.addonIds) ? item.combo.addonIds.map(Number).filter(Boolean) : [],
-      baseLabel: item.combo?.baseLabel || item.name || "Açaí personalizado",
-      addonLabels: Array.isArray(item.combo?.addonLabels) ? item.combo.addonLabels : []
-    };
+    const rawPortions = Array.isArray(item.combo?.portions)
+      ? item.combo.portions
+      : [
+          {
+            mode: item.combo?.mode || "custom",
+            grams: Number(item.combo?.grams || 0) || null,
+            baseProductId: Number(item.combo?.baseProductId || 0) || null,
+            addonIds: Array.isArray(item.combo?.addonIds) ? item.combo.addonIds.map(Number).filter(Boolean) : [],
+            baseLabel: item.combo?.baseLabel || item.name || "Açaí personalizado",
+            addonLabels: Array.isArray(item.combo?.addonLabels) ? item.combo.addonLabels : []
+          }
+        ];
+
+    const portions = rawPortions.map((portion) => ({
+      mode: portion.mode || "custom",
+      grams: Number(portion.grams || 0) || null,
+      baseProductId: Number(portion.baseProductId || 0) || null,
+      addonIds: Array.isArray(portion.addonIds) ? portion.addonIds.map(Number).filter(Boolean) : [],
+      baseLabel: portion.baseLabel || item.name || "Açaí personalizado",
+      addonLabels: Array.isArray(portion.addonLabels) ? portion.addonLabels : []
+    }));
 
     return {
       ...item,
       kind: "acaiCombo",
-      name: item.name || combo.baseLabel,
+      name: item.name || (portions.length > 1 ? `${portions.length} porções de açaí` : portions[0]?.baseLabel || "Açaí personalizado"),
       quantity: Math.max(1, Number(item.quantity || 1)),
       unitPrice: Number(item.unitPrice || 0),
-      combo,
-      cartKey: item.cartKey || buildAcaiComboCartKey(combo)
+      combo: { portions },
+      cartKey: item.cartKey || buildAcaiComboCartKey({ portions })
     };
   }
 
@@ -834,3 +1097,5 @@ function normalizeCartItem(item) {
     cartKey: item.cartKey || `product-${item.productId}`
   };
 }
+
+
